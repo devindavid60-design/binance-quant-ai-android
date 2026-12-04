@@ -1,12 +1,97 @@
-name: Binance APK Build Test
+name: Build Binance Quant AI APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  build:
+    name: Build Android APK
     runs-on: ubuntu-latest
+
     steps:
-      - name: Check workflow
-        run: echo "GitHub Actions is working!"
-        
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find and extract project ZIP
+        shell: bash
+        run: |
+          set -e
+          ZIP=$(find "$GITHUB_WORKSPACE" -maxdepth 3 -type f -name "*.zip" | head -n 1)
+
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: Project ZIP not found"
+            exit 1
+          fi
+
+          mkdir -p "$GITHUB_WORKSPACE/appsrc"
+          unzip -q "$ZIP" -d "$GITHUB_WORKSPACE/appsrc"
+
+          PKG=$(find "$GITHUB_WORKSPACE/appsrc" \
+            -type f -name package.json \
+            -not -path "*/node_modules/*" | head -n 1)
+
+          if [ -z "$PKG" ]; then
+            echo "ERROR: package.json not found in ZIP"
+            exit 1
+          fi
+
+          APP_DIR=$(dirname "$PKG")
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          echo "Found project: $APP_DIR"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: |
+          cd "$APP_DIR"
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Build dashboard
+        run: |
+          cd "$APP_DIR"
+          npm run build
+
+      - name: Generate Android project
+        run: |
+          cd "$APP_DIR"
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Compile APK
+        run: |
+          cd "$APP_DIR/android"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Binance-Quant-AI-APK
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+          
