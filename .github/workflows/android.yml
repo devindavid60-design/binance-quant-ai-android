@@ -1,3 +1,4 @@
+
 name: Build Binance Quant AI APK
 
 on:
@@ -32,9 +33,7 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/appsrc"
           unzip -q "$ZIP" -d "$GITHUB_WORKSPACE/appsrc"
 
-          PKG=$(find "$GITHUB_WORKSPACE/appsrc" \
-            -type f -name package.json \
-            -not -path "*/node_modules/*" | head -n 1)
+          PKG=$(find "$GITHUB_WORKSPACE/appsrc" -type f -name package.json -not -path "*/node_modules/*" | head -n 1)
 
           if [ -z "$PKG" ]; then
             echo "ERROR: package.json not found in ZIP"
@@ -57,13 +56,13 @@ jobs:
           java-version: 21
 
       - name: Set up Android SDK
-  uses: android-actions/setup-android@v4
-  with:
-    accept-android-sdk-licenses: true
-    log-accepted-android-sdk-licenses: false
-    packages: platform-tools
-    
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+
       - name: Install dependencies
+        shell: bash
         run: |
           cd "$APP_DIR"
           if [ -f package-lock.json ]; then
@@ -98,4 +97,3 @@ jobs:
           path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-          
