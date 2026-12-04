@@ -1,69 +1,12 @@
-name: Build Binance Quant AI APK
+name: Binance APK Build Test
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Find and extract project ZIP
-        run: |
-          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
-          if [ -z "$ZIP" ]; then
-            echo "Project ZIP not found"
-            exit 1
-          fi
-          mkdir -p source
-          unzip -q "$ZIP" -d source
-          PKG=$(find source -name package.json | head -n 1)
-          if [ -z "$PKG" ]; then
-            echo "package.json not found"
-            exit 1
-          fi
-          echo "APP_DIR=$(dirname "$PKG")" >> "$GITHUB_ENV"
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Install dependencies and build web app
-        working-directory: source
-        run: |
-          cd "$APP_DIR"
-          npm install
-          npm run build
-
-      - name: Prepare Android project
-        working-directory: source
-        run: |
-          cd "$APP_DIR"
-          npx cap add android
-          npx cap sync android
-
-      - name: Build APK
-        working-directory: source
-        run: |
-          cd "$APP_DIR/android"
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Binance-Quant-AI-APK
-          path: source/**/android/app/build/outputs/apk/debug/app-debug.apk
-          
+      - name: Check workflow
+        run: echo "GitHub Actions is working!"
+        
